@@ -1,0 +1,356 @@
+<html>
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
+    <meta charset="utf-8"/>
+    <title>Tutore - Aktywacja Mikrofonu</title>
+    <HTA:APPLICATION
+        ID="TutoreMicTool"
+        APPLICATIONNAME="Tutore MicTool"
+        BORDER="thin"
+        BORDERSTYLE="normal"
+        CAPTION="yes"
+        MAXIMIZEBUTTON="no"
+        MINIMIZEBUTTON="yes"
+        SCROLL="no"
+        SHOWINTASKBAR="yes"
+        SINGLEINSTANCE="yes"
+        SYSMENU="yes"
+        VERSION="1.0"
+        WINDOWSTATE="normal"
+    />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            background: #ffffff;
+            color: #333333;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 35px 40px 35px 40px;
+            overflow: hidden;
+        }
+        .logo {
+            margin-bottom: 8px;
+            width: 100%;
+            text-align: center;
+        }
+        .logo-symbol {
+            font-size: 46px;
+            color: #7c3aed;
+        }
+        .logo-text {
+            font-size: 40px;
+            font-weight: 700;
+            color: #333333;
+            margin-left: 8px;
+        }
+        .title {
+            font-size: 20px;
+            font-weight: 400;
+            color: #666666;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        .content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            max-width: 400px;
+        }
+        .status-box {
+            background: #f5f5f5;
+            border: 1px solid #e0e0e0;
+            border-radius: 14px;
+            padding: 30px;
+            text-align: center;
+            width: 100%;
+        }
+        .status-text {
+            font-size: 17px;
+            color: #444444;
+            line-height: 1.5;
+        }
+        .status-icon {
+            font-size: 50px;
+            margin-bottom: 15px;
+        }
+        
+        .buttons {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            margin-top: 20px;
+        }
+        
+        .btn {
+            background: #7c3aed;
+            color: #ffffff;
+            border: none;
+            padding: 14px 40px;
+            font-size: 16px;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            width: 100%;
+            max-width: 280px;
+        }
+        .btn:hover {
+            background: #6d28d9;
+        }
+        .btn-success {
+            background: #22c55e;
+        }
+        .btn-success:hover {
+            background: #16a34a;
+        }
+        .btn-secondary {
+            background: #ffffff;
+            border: 2px solid #d0d0d0;
+            color: #666666;
+            padding: 12px 40px;
+        }
+        .btn-secondary:hover {
+            background: #f5f5f5;
+            border-color: #b0b0b0;
+            color: #444444;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #e0e0e0;
+            border-radius: 3px;
+            margin-top: 20px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: #7c3aed;
+            border-radius: 3px;
+            transition: width 0.3s ease;
+        }
+        
+        .step-info {
+            font-size: 13px;
+            color: #888888;
+            margin-top: 12px;
+        }
+        
+        .hidden { display: none !important; }
+        
+        .instruction-box {
+            background: #fffbeb;
+            border: 1px solid #fbbf24;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+            font-size: 14px;
+            color: #92400e;
+            line-height: 1.6;
+            text-align: left;
+        }
+        .instruction-box strong {
+            color: #78350f;
+        }
+    </style>
+</head>
+<body>
+    <div class="logo"><span class="logo-symbol">&#8734;</span><span class="logo-text">Tutore</span></div>
+    
+    <div class="title">Aktywacja Mikrofonu</div>
+    
+    <div class="content">
+        <!-- Screen 1: Start -->
+        <div id="screen-start">
+            <div class="status-box">
+                <div class="status-icon">&#127908;</div>
+                <div class="status-text">Kliknij przycisk poniżej,<br>aby aktywować mikrofon</div>
+            </div>
+            <div class="buttons">
+                <button class="btn" onclick="startActivation()">Aktywuj Mikrofon</button>
+                <button class="btn btn-secondary" onclick="window.close()">Zamknij</button>
+            </div>
+        </div>
+        
+        <!-- Screen 2: Progress -->
+        <div id="screen-progress" class="hidden">
+            <div class="status-box">
+                <div class="status-icon">&#9203;</div>
+                <div class="status-text" id="progress-text">Przygotowuję mikrofon...</div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
+                </div>
+                <div class="step-info" id="step-info">Krok 1/3</div>
+            </div>
+        </div>
+        
+        <!-- Screen 3: Check settings -->
+        <div id="screen-check" class="hidden">
+            <div class="status-box">
+                <div class="status-icon">&#9881;</div>
+                <div class="status-text">Sprawdź ustawienia mikrofonu</div>
+                <div class="instruction-box">
+                    Otworzył się panel Ustawień Windows.<br><br>
+                    <strong>Upewnij się, że przełącznik "Dostęp do mikrofonu" jest WŁĄCZONY.</strong><br><br>
+                    Jeśli jest wyłączony - kliknij go, żeby włączyć.
+                </div>
+            </div>
+            <div class="buttons">
+                <button class="btn" onclick="finish()">Gotowe!</button>
+                <button class="btn btn-secondary" onclick="window.close()">Zamknij</button>
+            </div>
+        </div>
+        
+        <!-- Screen 4: Success -->
+        <div id="screen-success" class="hidden">
+            <div class="status-box">
+                <div class="status-icon">&#9989;</div>
+                <div class="status-text">Mikrofon został aktywowany!<br><br>Możesz korzystać z Tutore.</div>
+            </div>
+            <div class="buttons">
+                <button class="btn btn-success" onclick="window.close()">Zamknij</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        var shell = new ActiveXObject("WScript.Shell");
+        var fso = new ActiveXObject("Scripting.FileSystemObject");
+        
+        window.resizeTo(500, 680);
+        
+        // Get HTA file path reliably - multiple methods for compatibility
+        var htaPath = "";
+        try {
+            // Method 1: From window.location
+            htaPath = unescape(window.location.href.replace(/^file:\/\//, "").replace(/\//g, "\\"));
+            if (!fso.FileExists(htaPath)) {
+                // Method 2: Try ScriptFullName equivalent
+                var wsh = new ActiveXObject("WScript.Shell");
+                htaPath = wsh.CurrentDirectory + "\\MicTool.hta";
+                if (!fso.FileExists(htaPath)) {
+                    // Method 3: Try from command line
+                    htaPath = fso.GetAbsolutePathName("MicTool.hta");
+                }
+            }
+        } catch(e) {
+            htaPath = fso.GetAbsolutePathName("MicTool.hta");
+        }
+        
+        var scriptDir = fso.GetParentFolderName(htaPath) + "\\";
+        var svvPath = scriptDir + "SoundVolumeView.exe";
+        
+        function hideAll() {
+            document.getElementById('screen-start').className = 'hidden';
+            document.getElementById('screen-progress').className = 'hidden';
+            document.getElementById('screen-check').className = 'hidden';
+            document.getElementById('screen-success').className = 'hidden';
+        }
+        
+        function showScreen(screenId) {
+            hideAll();
+            document.getElementById(screenId).className = '';
+        }
+        
+        function updateProgress(percent, text, step) {
+            document.getElementById('progress-fill').style.width = percent + '%';
+            document.getElementById('progress-text').innerText = text;
+            document.getElementById('step-info').innerText = step;
+        }
+        
+        function runCommand(cmd) {
+            try {
+                shell.Run(cmd, 0, true);
+            } catch(e) {}
+        }
+        
+        function runCommandAsync(cmd) {
+            try {
+                shell.Run(cmd, 0, false);
+            } catch(e) {}
+        }
+        
+        function startActivation() {
+            showScreen('screen-progress');
+            
+            // Krok 1: Zamknij Ustawienia i ustaw rejestr
+            setTimeout(function() {
+                updateProgress(33, "Konfiguruję system...", "Krok 1/3");
+                runCommand('cmd /c taskkill /F /IM "SystemSettings.exe"');
+                runCommand('cmd /c net stop "camsvc"');
+                runCommand('cmd /c reg add "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\microphone" /v "Value" /t REG_SZ /d "Allow" /f');
+                runCommand('cmd /c reg add "HKCU\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\microphone" /v "Value" /t REG_SZ /d "Allow" /f');
+                runCommand('cmd /c reg add "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\microphone\\NonPackaged" /v "Value" /t REG_SZ /d "Allow" /f');
+                runCommand('cmd /c reg add "HKCU\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\microphone\\NonPackaged" /v "Value" /t REG_SZ /d "Allow" /f');
+                runCommand('cmd /c reg delete "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\AppPrivacy" /f');
+                runCommand('cmd /c net start "camsvc"');
+            }, 100);
+            
+            // Krok 2: Odcisz mikrofon
+            setTimeout(function() {
+                updateProgress(66, "Włączam mikrofon...", "Krok 2/3");
+                var svvFound = false;
+                var foundPath = "";
+                
+                // Try primary path
+                if (fso.FileExists(svvPath)) {
+                    foundPath = svvPath;
+                    svvFound = true;
+                } else {
+                    // Alternative: Try to find SoundVolumeView in current directory or PATH
+                    var altPaths = [
+                        scriptDir + "SoundVolumeView.exe",
+                        fso.GetAbsolutePathName("SoundVolumeView.exe"),
+                        shell.ExpandEnvironmentStrings("%CD%") + "\\SoundVolumeView.exe"
+                    ];
+                    for (var i = 0; i < altPaths.length; i++) {
+                        if (fso.FileExists(altPaths[i])) {
+                            foundPath = altPaths[i];
+                            svvFound = true;
+                            break;
+                        }
+                    }
+                }
+                
+                // Execute SoundVolumeView commands
+                if (svvFound && foundPath) {
+                    try {
+                        runCommand('cmd /c ""' + foundPath + '" /Unmute DefaultCaptureDevice"');
+                        runCommand('cmd /c ""' + foundPath + '" /SetVolume DefaultCaptureDevice 100"');
+                    } catch(e) {
+                        // Silent fail - continue anyway
+                    }
+                }
+                // Note: If SoundVolumeView not found, we continue anyway - registry changes should be enough
+            }, 1500);
+            
+            // Krok 3: Otwórz ustawienia i pokaż ekran sprawdzenia
+            setTimeout(function() {
+                updateProgress(100, "Otwieram Ustawienia...", "Krok 3/3");
+                runCommandAsync('cmd /c start ms-settings:privacy-microphone');
+            }, 2500);
+            
+            setTimeout(function() {
+                showScreen('screen-check');
+            }, 3000);
+        }
+        
+        function finish() {
+            showScreen('screen-success');
+        }
+    </script>
+</body>
+</html>
+
