@@ -226,31 +226,40 @@
     </div>
 
     <script>
-        var shell = new ActiveXObject("WScript.Shell");
-        var fso = new ActiveXObject("Scripting.FileSystemObject");
-        
-        window.resizeTo(500, 680);
-        
-        // Get HTA file path reliably - multiple methods for compatibility
-        var htaPath = "";
+        // Initialize immediately (HTA loads synchronously)
         try {
-            // Method 1: From window.location
-            htaPath = unescape(window.location.href.replace(/^file:\/\//, "").replace(/\//g, "\\"));
-            if (!fso.FileExists(htaPath)) {
-                // Method 2: Try ScriptFullName equivalent
-                var wsh = new ActiveXObject("WScript.Shell");
-                htaPath = wsh.CurrentDirectory + "\\MicTool.hta";
+            var shell = new ActiveXObject("WScript.Shell");
+            var fso = new ActiveXObject("Scripting.FileSystemObject");
+            
+            window.resizeTo(500, 680);
+            
+            // Get HTA file path reliably - multiple methods for compatibility
+            var htaPath = "";
+            try {
+                // Method 1: From window.location
+                htaPath = unescape(window.location.href.replace(/^file:\/\//, "").replace(/\//g, "\\"));
                 if (!fso.FileExists(htaPath)) {
-                    // Method 3: Try from command line
-                    htaPath = fso.GetAbsolutePathName("MicTool.hta");
+                    // Method 2: Try ScriptFullName equivalent
+                    var wsh = new ActiveXObject("WScript.Shell");
+                    htaPath = wsh.CurrentDirectory + "\\MicTool.hta";
+                    if (!fso.FileExists(htaPath)) {
+                        // Method 3: Try from command line
+                        htaPath = fso.GetAbsolutePathName("MicTool.hta");
+                    }
                 }
+            } catch(e) {
+                htaPath = fso.GetAbsolutePathName("MicTool.hta");
             }
+            
+            var scriptDir = fso.GetParentFolderName(htaPath) + "\\";
+            
+            // Store in global scope for other functions
+            window.shell = shell;
+            window.fso = fso;
+            window.scriptDir = scriptDir;
         } catch(e) {
-            htaPath = fso.GetAbsolutePathName("MicTool.hta");
+            // Silent fail - try to continue
         }
-        
-        var scriptDir = fso.GetParentFolderName(htaPath) + "\\";
-        var svvPath = scriptDir + "SoundVolumeView.exe";
         
         function hideAll() {
             document.getElementById('screen-start').className = 'hidden';
@@ -272,13 +281,16 @@
         
         function runCommand(cmd) {
             try {
-                shell.Run(cmd, 0, true);
-            } catch(e) {}
+                var result = window.shell.Run(cmd, 0, true);
+                return result;
+            } catch(e) {
+                return -1;
+            }
         }
         
         function runCommandAsync(cmd) {
             try {
-                shell.Run(cmd, 0, false);
+                window.shell.Run(cmd, 0, false);
             } catch(e) {}
         }
         
@@ -298,42 +310,31 @@
                 runCommand('cmd /c net start "camsvc"');
             }, 100);
             
-            // Krok 2: Odcisz mikrofon
+            // Krok 2: Odcisz mikrofon używając natywnego Windows Audio API
             setTimeout(function() {
                 updateProgress(66, "Włączam mikrofon...", "Krok 2/3");
-                var svvFound = false;
-                var foundPath = "";
                 
-                // Try primary path
-                if (fso.FileExists(svvPath)) {
-                    foundPath = svvPath;
-                    svvFound = true;
-                } else {
-                    // Alternative: Try to find SoundVolumeView in current directory or PATH
-                    var altPaths = [
-                        scriptDir + "SoundVolumeView.exe",
-                        fso.GetAbsolutePathName("SoundVolumeView.exe"),
-                        shell.ExpandEnvironmentStrings("%CD%") + "\\SoundVolumeView.exe"
-                    ];
-                    for (var i = 0; i < altPaths.length; i++) {
-                        if (fso.FileExists(altPaths[i])) {
-                            foundPath = altPaths[i];
-                            svvFound = true;
-                            break;
-                        }
-                    }
-                }
+                // Use PowerShell script file
+                var psScriptPath = window.scriptDir + "UnmuteMic.ps1";
+                var executed = false;
                 
-                // Execute SoundVolumeView commands
-                if (svvFound && foundPath) {
+                if (window.fso.FileExists(psScriptPath)) {
                     try {
-                        runCommand('cmd /c ""' + foundPath + '" /Unmute DefaultCaptureDevice"');
-                        runCommand('cmd /c ""' + foundPath + '" /SetVolume DefaultCaptureDevice 100"');
+                        // Run PowerShell asynchronously to avoid blocking HTA
+                        var cmd = 'powershell -NoProfile -ExecutionPolicy Bypass -File "' + psScriptPath + '"';
+                        runCommandAsync(cmd); // Use async to avoid blocking
+                        executed = true;
+                        // Give it time to execute
+                        setTimeout(function() {
+                            // Continue anyway - we can't check result without blocking
+                        }, 2000);
                     } catch(e) {
-                        // Silent fail - continue anyway
+                        executed = false;
                     }
                 }
-                // Note: If SoundVolumeView not found, we continue anyway - registry changes should be enough
+                
+                // If script file doesn't exist or failed, skip (don't block HTA)
+                // The PowerShell script will run in background
             }, 1500);
             
             // Krok 3: Otwórz ustawienia i pokaż ekran sprawdzenia
